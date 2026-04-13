@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-BLOCK_SIZE = 16
+BLOCK_SIZE = 128
 
 
 def get_block_hash(

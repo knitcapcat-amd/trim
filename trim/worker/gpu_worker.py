@@ -34,7 +34,7 @@ from trim.core.schema import ModelRunnerOutput, SchedulerOutput
 from trim.worker.gpu_model_runner import GPUModelRunner
 
 if TYPE_CHECKING:
-    from trim.config import CacheConfig, ModelConfig
+    from trim.config import CacheConfig, ModelConfig, SchedulerConfig
 
 
 class GPUWorker:
@@ -49,12 +49,15 @@ class GPUWorker:
         self,
         model_config: ModelConfig,
         cache_config: CacheConfig,
+        scheduler_config: SchedulerConfig,
         device: torch.device | None = None,
     ) -> None:
         self.device = device or torch.device("cuda:0")
         self.model_config = model_config
         self.cache_config = cache_config
-        self.model_runner = GPUModelRunner(model_config, cache_config, self.device)
+        self.model_runner = GPUModelRunner(
+            model_config, cache_config, scheduler_config, self.device
+        )
 
     def init_device(self) -> int:
         """

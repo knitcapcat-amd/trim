@@ -63,7 +63,7 @@ class EngineCore:
 
         # 1. 初始化 GPU: 加载模型 + 分配 KV cache 显存
         # vLLM 对应: Executor → Worker → ModelRunner
-        self.worker = GPUWorker(config.model, config.cache)
+        self.worker = GPUWorker(config.model, config.cache, config.scheduler)
         num_gpu_blocks = self.worker.init_device()
 
         # 2. 创建 KV cache 记账系统 (CPU 端)

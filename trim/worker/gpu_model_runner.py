@@ -47,7 +47,7 @@ from trim.model.llama import LlamaForCausalLM
 from trim.sample.sampler import Sampler, SamplingMetadata
 
 if TYPE_CHECKING:
-    from trim.config import CacheConfig, ModelConfig
+    from trim.config import CacheConfig, ModelConfig, SchedulerConfig
 
 
 class GPUModelRunner:
@@ -61,10 +61,12 @@ class GPUModelRunner:
         self,
         model_config: ModelConfig,
         cache_config: CacheConfig,
+        scheduler_config: SchedulerConfig,
         device: torch.device,
     ) -> None:
         self.model_config = model_config
         self.cache_config = cache_config
+        self.scheduler_config = scheduler_config
         self.device = device
         self.dtype = model_config.get_dtype()
 
@@ -107,8 +109,12 @@ class GPUModelRunner:
         load_weights_from_hf(self.model, cfg)
 
         # 4. 处理 tie_word_embeddings (lm_head 和 embed_tokens 共享权重)
+        # 即使 checkpoint 里有 lm_head.weight (有些 tied 模型也会保存)，
+        # 我们也强制 tie，确保两者是同一个 tensor
         if hf_config.tie_word_embeddings:
             self.model.lm_head.weight = self.model.model.embed_tokens.weight
+            assert self.model.lm_head.weight.data_ptr() == \
+                   self.model.model.embed_tokens.weight.data_ptr()
 
     def profile_and_init_kv_cache(self) -> int:
         """
@@ -191,7 +197,10 @@ class GPUModelRunner:
         我们用一个小 batch 来近似（不如 vLLM 精确但足够用）。
         """
         cfg = self.model_config
-        dummy_batch_size = min(4, cfg.max_model_len or 128)
+        dummy_batch_size = min(
+            self.scheduler_config.max_num_batched_tokens,
+            cfg.max_model_len or 2048,
+        )
 
         dummy_input_ids = torch.zeros(
             dummy_batch_size, dtype=torch.long, device=self.device

@@ -59,7 +59,9 @@ class ModelConfig:
 class CacheConfig:
     """KV cache configuration (paged memory management)."""
 
-    block_size: int = 16                       # 每个物理 block 存多少 token 的 KV
+    block_size: int = 128                      # 每个物理 block 存多少 token 的 KV
+    # ROCm flash_attn 要求 block_size 是 128 的倍数
+    # NVIDIA 可以用 16，但 128 两边兼容
     gpu_memory_utilization: float = 0.9        # 给 KV cache 预留的 GPU 显存比例
     # 运行时通过 profiling 确定，不是用户指定的
     num_gpu_blocks: Optional[int] = None
